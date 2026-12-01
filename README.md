@@ -32,3 +32,45 @@ The second dataset is called `'interactions'`, and contains 731927 rows and 5 co
 | `'rating'`    | Rating given |
 | `'review'`    | Review text |
 
+## Data Cleaning and Exploratory Data Analysis:
+
+### Data Cleaning:
+In order to clean our data, we first left merged the recipes and interactions datasets together to form one large dataset. Within that dataset, ratings with a value of 0 were replaced with np.nan, since a rating of 0 isn't possible (as ratings go from 1 to 5 stars), meaning a rating of 0 means the user didn't leave a rating. Then a new column `'Rating Avgs'` containing the average rating per recipe was added in.
+
+After performing this broad cleaning, a more specific approach was taken in order to obtain protein information. For starters, the `'nutrition'` column was turned from a string containing a list to just a list, allowing us to index it to obtain the `'Calories'` column containing the calorie count per serving of the recipe. Since some recipes might contain more protein simply because they contain more food, we introduced the `'CP Ratio'` column, where we divide the calories by the protein count to get the Calorie to Protein (CP) Ratio. Next, we classified different CP ratios into either High or Low protein tiers. For our data analysis, one gram of protein per 15 calories or less was considered high protein, as this benchmark is just slightly more lenient than the one gram of protein per 10-11 calories that most protein bars aim for.
+
+The first 5 rows of the final cleaned dataset are now as follows:
+![Cleaned Dataset](df_clean_head.png)
+
+### Univariate analysis:
+To perform univariate analysis, we looked at the distribution of ratings to get an idea of how recipes tend to get rated in the first place. 
+
+<iframe
+  src="assets/Univar.html"
+  width="800"
+  height="600"
+  frameborder="0"
+></iframe>
+
+From the graph, we can see how the ratings are heavily left skewed, so we can expect to see high levels of 5 star ratings, regardless of protein level.
+
+### Bivariate analysis:
+To perform bivariate analysis, we looked at how the distribution of ratings differed between high and low calorie to protein recipes.
+
+<iframe
+  src="assets/Bivar.html"
+  width="800"
+  height="600"
+  frameborder="0"
+></iframe>
+
+From this graph, we still notice the left skewed shape, but also that there are similar levels of high and low protein recipes in all rating brackets, indicating no obvious sign that protein level has an impact on rating.
+
+### Interesting aggregation:
+To look further into the different ratings across different CP classification levels, we can group by the CP classification column and see how the rating differs between the two groups:
+| CP classification   |   rating |
+|:--------------------|---------:|
+| High protein        |  4.66688 |
+| Low Protein         |  4.68675 |
+
+From here, we can see the the mean rating between the two classification is only 0.02, which is not a huge difference, but we can't know if this difference is random chance or significant without performing a statistical test.
