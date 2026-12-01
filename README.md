@@ -64,13 +64,49 @@ To perform bivariate analysis, we looked at how the distribution of ratings diff
   frameborder="0"
 ></iframe>
 
-From this graph, we still notice the left skewed shape, but also that there are similar levels of high and low protein recipes in all rating brackets, indicating no obvious sign that protein level has an impact on rating.
+From this graph, we still notice the left skewed shape, but also that there are similar levels of high and low protein recipes in all rating brackets, showing no obvious sign that protein level has an impact on rating.
 
 ### Interesting aggregation:
 To look further into the different ratings across different CP classification levels, we can group by the CP classification column and see how the rating differs between the two groups:
+
 | CP classification   |   rating |
 |:--------------------|---------:|
 | High protein        |  4.66688 |
 | Low Protein         |  4.68675 |
 
 From here, we can see the the mean rating between the two classification is only 0.02, which is not a huge difference, but we can't know if this difference is random chance or significant without performing a statistical test.
+
+## Assessment of missingness:
+The rating column in our dataset contains missing values, as we were the ones who replaced ratings of 0 with np.nan. This missingness is likely not missing at random (NMAR), since the missingness in the column depends on the value itself. A missing rating could signify a user not hating or loving the recipe enough to rate it.
+
+To further investiage the missingness of the rating column, we can check if there's columns that the missingness of rating does depend on or doesn't depend on. For example, if we run a permutation test by shuffling the minutes column and comparing the observed TVD and the test TVD, we get a p-value of 0.11. This means we fail to reject the null hypothesis that the missingness of the ratings column doesn't depend on the minutes column. We can also look at a graph to see how minutes differ depending on the missingness of rating:
+
+<iframe
+  src="assets/minutes_missingness.html"
+  width="800"
+  height="600"
+  frameborder="0"
+></iframe>
+
+From this graph we don't see any obvious signal that the distribution of minutes changes with the missiginess of rating.
+
+Furthermore, if we run this same permutation test on the n_steps column, we then see a value of 0.00. This means we reject the null hypothesis that the missingness of the ratings column doesn't depend on the number of steps. To see how extreme our test statistic is, we can look at the graph of the empirical distribution of test statistics alongside the observed statistic.
+
+<iframe
+  src="assets/TestvsObsn_steps.html"
+  width="800"
+  height="600"
+  frameborder="0"
+></iframe>
+
+We can also look at how the steps different depending on the missingness of rating:
+
+
+<iframe
+  src="assets/N_steps_missingness.html"
+  width="800"
+  height="600"
+  frameborder="0"
+></iframe>
+
+From this graph we still don't see any obvious signal that the distribution of n_steps changes with the missiginess of rating.
