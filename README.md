@@ -109,4 +109,4 @@ We can also look at how the steps different depending on the missingness of rati
   frameborder="0"
 ></iframe>
 
-From this graph we still don't see any obvious signal that the distribution of n_steps changes with the missiginess of rating.
+From this graph we still don't see any obvious signal that the distribution of n_steps changes with the missiginess of rating, but the red graph (when rating is missing) looks a little bit shifted to the right.
