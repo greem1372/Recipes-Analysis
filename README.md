@@ -110,3 +110,66 @@ We can also look at how the steps different depending on the missingness of rati
 ></iframe>
 
 From this graph we still don't see any obvious signal that the distribution of n_steps changes with the missiginess of rating, but the red graph (when rating is missing) looks a little bit shifted to the right.
+
+
+## Hypothesis testing:
+As we said at the beginning, we're interested in answering the question of if people rate high vs low protein dishes differently. With our classification of high vs low protein dishes created, we can now run a **permutation** test with the following hypotheses, test statistic, and significance level
+
+**Null Hypotheses**: People rate high and low protein dishes the same
+
+**Alternative Hypotheses**: People rate high and low protein dishes differently
+
+**Test Statistic**: The absolute value of the difference in mean ratings between high and low protein dishes
+
+**Signifiance level**: 0.05
+
+We chose to run a permutation test since we don't know the underlying distribution and just want to test if the two distributions look like they came from the same distribution or not. We are interested in both sides of this question, since people rating dishes differently based on protein levels is interesting, regardless of if they rate it higher or lower. Because we're interested in both side, the test statistic is the absolute value of the difference in means. Lastly the significance level of 0.05 is fairly standard in hypothesis testing.
+
+To run the test, we calculated the observed test statistic, which is around 0.0198. We then shuffled the labels of High and Low protein in the CP classification column which is allowed under the null hypothesis repeated this 10,000 times, each time obtaining a new test statistic. We could then graph the test statistics and see where our observed test statistic lies.
+
+<iframe
+  src="assets/Hypothesis_Test.html.html"
+  width="800"
+  height="600"
+  frameborder="0"
+></iframe>
+
+Our p-value of 0.00 means that we reject the null hypothesis, and people do rate recipes differently based on protein levels. The cause for this is not known for certain, but one suggestion could be that peopel feel healthier eating higher protein recipes.
+
+## Framing a prediction problem:
+
+We plan to predict the amount of time a recipe calls for in minutes, which would be a regression problem. To predict this, we use linear regression alongside regular and engineered features. The response variable is the time in minutes, and we chose this since it could be useful to estimate how long a recipe would take to make if the author gave an estimate that seems incorrect. The metric we're using to evaluate the model is R squared and RMSE, since accuracy and f1 are more for classification.
+
+## Baseline model:
+For our baseline model, we used the features `'n_steps'` (quantitative:  number of steps), `'n_ingredients'` (quantitative: number of ingredients), and `'Calories'` (quantitative: calores per serving). Since the `'minutes'` column that we are trying to predict is extremely right skewed, we log scale the `'minutes'` column so that the large values get compressed and our data is a little bit more symmetric and less varied. The metric, R squared and RMSE, are 0.158 and 0.927 respectively. So far the model isn't great, as the R squared of 0.158 is pretty low, signaling a very weak correlation. 
+
+## Final model:
+The final model adds in two features in addition to the existing ones, namely `'bin_steps'` which is a binarized column of `'n_steps'` and multiple one-hot encoded columns correlating to the existance of certain tags in the recipes `'tags'`. 
+
+Adding in a binarizer to binarize the number of steps was chosen since it weakens the pull of the extreme outliers and also skews the data less. The hyperparemter in this case is the threshold for binarization. In this case, we tested thresholds going from 0-20, as not too many recipes have more than 20 steps in the first place. We also compared each threshold across 5 folds to minimize the random bias that the training and testing sets might contain. Doing so resulted in a threshold of 3 being chosen for the binarizer, as that had the lowest RMSE across the 5 folds. With the binarizer being added in, the R squared and RMSE increased changed to 0.1875 and 0.91486 respectively, already showing an improvement.
+
+Adding in tags was chosen since tags contain lots of valuable information that the model can use. For example meals meant for the crock pot will likely take longer than meals that don't use the crock pot. To add in tags, we decided to one-hot encode the existance of certain tags, for example `'tag_meat'` takes on a value of 0 if the recipe doesn't have the meat tag and takes on a value of 1 if the recipe does have the meat tag. To determine which tags to include, we created a dataframe containing each tag and the number of times it appeared and the R squared value before and after the tag was included. The first 5 rows of the resulting dataframe are shown below sorted by the difference in r squared descending.
+
+| tag                   |   num_dishes |   r2_diff |
+|:----------------------|-------------:|----------:|
+| 15-minutes-or-less    |        14001 |  0.260058 |
+| time-to-make          |        76043 |  0.227168 |
+| 4-hours-or-less       |        16320 |  0.125402 |
+| crock-pot-slow-cooker |         2282 |  0.121507 |
+| 1-day-or-more         |          563 |  0.105795 |
+
+As you can see from the dataframe, the tags that describe the number of time it takes to make the dish are the best, which make sense. However, these tags are not valid to use since they aren't known until after the minute column is known, so we cannnot use these. However, tags such as crock-pot-slow-cooker are fine since they are known at the time of prediction. Looking through the dataframe and selecting tags that show a large R squared difference, we ended up selecting these tags to be used `['crock-pot-slow-cooker', 'for-1-or-2', 'beverages', 'equipment', 'meat', 'number-of-servings', 'main-dish', 'yeast', 'roast-beef']`. 
+
+Adding together the one hot encoded columns of choice with the binarized column of n_steps with a threshold of 3 improved our R squared from 0.158 up to 0.3804 and our RMSE from 0.927 down to 0.7952. This shows a clear improvement compared to the baseline model.
+
+
+## Fairness Analysis:
+To assess the models fairness, we'll see how well it can predict minutes depending on the CP classification, either being high protein or low protein. We'll look at if the RMSE is the same across both groups, with the accompanying null and alternative hypothesis.
+
+**Null Hypothesis**: Our model is fair. Its RMSE for high and low protein recipes are the same, and any difference is due to random chance
+
+**Alternative Hypothesis**: Our model isn't fair. Its RMSE for high and low protein recipes is different.
+
+**Significance level**: 0.05
+
+After performing the test, our p-value was 0.0, which means that we reject the null hypothesis. This means our model likely isn't fair, and its RMSE is different for high and low protein recipes.
